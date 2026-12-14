@@ -1,0 +1,362 @@
+{
+ "reports/kr_pipeline_2026-12-11.json": {
+  "as_of": "2026-12-11",
+  "generated_at": 0,
+  "market_gate": {
+   "breadth": {
+    "score": 58.2,
+    "pct_above_50d": 55.1,
+    "new_highs": 41,
+    "new_lows": 3
+   },
+   "distribution_days": {
+    "KOSPI": 3,
+    "KOSDAQ": 4
+   },
+   "follow_through": {
+    "KOSPI": {
+     "status": "confirmed"
+    },
+    "KOSDAQ": {
+     "status": "rally_attempt"
+    }
+   },
+   "top_risk": 52.4,
+   "risk_level": "moderate",
+   "blocked": false
+  },
+  "stages": [
+   {
+    "stage": "universe",
+    "count": 2700
+   },
+   {
+    "stage": "market_gate",
+    "count": 2700
+   },
+   {
+    "stage": "flows",
+    "count": 420
+   },
+   {
+    "stage": "disclosures",
+    "count": 410
+   },
+   {
+    "stage": "vcp",
+    "count": 30
+   },
+   {
+    "stage": "plan",
+    "count": 28
+   },
+   {
+    "stage": "liquidity",
+    "count": 6
+   },
+   {
+    "stage": "sizing",
+    "count": 4
+   }
+  ],
+  "candidates": [
+   {
+    "ticker": "900001",
+    "name": "예시전자",
+    "market": "KOSPI",
+    "weight": 0.2,
+    "vcp": {
+     "score": 78.5
+    },
+    "foreign_streak": 5,
+    "institution_streak": 0,
+    "plan": {
+     "entry": 12350,
+     "stop": 11900,
+     "target": 13250,
+     "net_rr": 2.0
+    }
+   },
+   {
+    "ticker": "900002",
+    "name": "예시바이오",
+    "market": "KOSDAQ",
+    "weight": 0.2,
+    "vcp": {
+     "score": 74.1
+    },
+    "foreign_streak": 0,
+    "institution_streak": 6,
+    "plan": {
+     "entry": 8420,
+     "stop": 8100,
+     "target": 9060,
+     "net_rr": 1.9
+    }
+   },
+   {
+    "ticker": "900003",
+    "name": "예시화학",
+    "market": "KOSPI",
+    "weight": 0.2,
+    "vcp": {
+     "score": 70.2
+    },
+    "foreign_streak": 4,
+    "institution_streak": 4,
+    "plan": {
+     "entry": 25400,
+     "stop": 24500,
+     "target": 27200,
+     "net_rr": 1.8
+    }
+   },
+   {
+    "ticker": "900004",
+    "name": "예시로봇",
+    "market": "KOSDAQ",
+    "weight": 0.2,
+    "vcp": {
+     "score": 66.0
+    },
+    "foreign_streak": 0,
+    "institution_streak": 5,
+    "plan": {
+     "entry": 6150,
+     "stop": 5930,
+     "target": 6590,
+     "net_rr": 1.7
+    }
+   },
+   {
+    "ticker": "900005",
+    "name": "예시건설",
+    "market": "KOSPI",
+    "weight": 0.0,
+    "vcp": {
+     "score": 61.0
+    },
+    "foreign_streak": 4,
+    "institution_streak": 0,
+    "plan": {
+     "entry": 15100,
+     "stop": 14500,
+     "target": 16300,
+     "net_rr": 1.6
+    }
+   }
+  ],
+  "approval": {
+   "approved": true,
+   "checks": [
+    {
+     "passed": true,
+     "detail": "시장 게이트 통과"
+    },
+    {
+     "passed": true,
+     "detail": "최대 종목 비중 20.0% (한도 20%)"
+    },
+    {
+     "passed": true,
+     "detail": "코스닥 비중 40.0% (한도 40%)"
+    },
+    {
+     "passed": true,
+     "detail": "20일 평균 거래대금 충족"
+    }
+   ]
+  },
+  "notes": [
+   "예시 데이터입니다. 실제 종목이 아니에요."
+  ]
+ },
+ "reports/kr_pipeline_2026-12-10.json": {
+  "as_of": "2026-12-10",
+  "generated_at": 0,
+  "market_gate": {
+   "breadth": {
+    "score": 58.2,
+    "pct_above_50d": 55.1,
+    "new_highs": 41,
+    "new_lows": 3
+   },
+   "distribution_days": {
+    "KOSPI": 3,
+    "KOSDAQ": 4
+   },
+   "follow_through": {
+    "KOSPI": {
+     "status": "confirmed"
+    },
+    "KOSDAQ": {
+     "status": "rally_attempt"
+    }
+   },
+   "top_risk": 52.4,
+   "risk_level": "moderate",
+   "blocked": false
+  },
+  "stages": [
+   {
+    "stage": "universe",
+    "count": 2700
+   },
+   {
+    "stage": "market_gate",
+    "count": 2700
+   },
+   {
+    "stage": "flows",
+    "count": 420
+   },
+   {
+    "stage": "disclosures",
+    "count": 410
+   },
+   {
+    "stage": "vcp",
+    "count": 30
+   },
+   {
+    "stage": "plan",
+    "count": 28
+   },
+   {
+    "stage": "liquidity",
+    "count": 6
+   },
+   {
+    "stage": "sizing",
+    "count": 4
+   }
+  ],
+  "candidates": [
+   {
+    "ticker": "900001",
+    "name": "예시전자",
+    "market": "KOSPI",
+    "weight": 0.2,
+    "vcp": {
+     "score": 78.5
+    },
+    "foreign_streak": 5,
+    "institution_streak": 0,
+    "plan": {
+     "entry": 12350,
+     "stop": 11900,
+     "target": 13250,
+     "net_rr": 2.0
+    }
+   },
+   {
+    "ticker": "900002",
+    "name": "예시바이오",
+    "market": "KOSDAQ",
+    "weight": 0.2,
+    "vcp": {
+     "score": 74.1
+    },
+    "foreign_streak": 0,
+    "institution_streak": 6,
+    "plan": {
+     "entry": 8420,
+     "stop": 8100,
+     "target": 9060,
+     "net_rr": 1.9
+    }
+   },
+   {
+    "ticker": "900003",
+    "name": "예시화학",
+    "market": "KOSPI",
+    "weight": 0.2,
+    "vcp": {
+     "score": 70.2
+    },
+    "foreign_streak": 4,
+    "institution_streak": 4,
+    "plan": {
+     "entry": 25400,
+     "stop": 24500,
+     "target": 27200,
+     "net_rr": 1.8
+    }
+   },
+   {
+    "ticker": "900004",
+    "name": "예시로봇",
+    "market": "KOSDAQ",
+    "weight": 0.2,
+    "vcp": {
+     "score": 66.0
+    },
+    "foreign_streak": 0,
+    "institution_streak": 5,
+    "plan": {
+     "entry": 6150,
+     "stop": 5930,
+     "target": 6590,
+     "net_rr": 1.7
+    }
+   },
+   {
+    "ticker": "900005",
+    "name": "예시건설",
+    "market": "KOSPI",
+    "weight": 0.0,
+    "vcp": {
+     "score": 61.0
+    },
+    "foreign_streak": 4,
+    "institution_streak": 0,
+    "plan": {
+     "entry": 15100,
+     "stop": 14500,
+     "target": 16300,
+     "net_rr": 1.6
+    }
+   }
+  ],
+  "approval": {
+   "approved": true,
+   "checks": [
+    {
+     "passed": true,
+     "detail": "시장 게이트 통과"
+    },
+    {
+     "passed": true,
+     "detail": "최대 종목 비중 20.0% (한도 20%)"
+    },
+    {
+     "passed": true,
+     "detail": "코스닥 비중 40.0% (한도 40%)"
+    },
+    {
+     "passed": true,
+     "detail": "20일 평균 거래대금 충족"
+    }
+   ]
+  },
+  "notes": [
+   "예시 데이터입니다. 실제 종목이 아니에요."
+  ]
+ },
+ "ordered/2026-12-10": "orders sent\n",
+ "holdings.json": {
+  "updated_at": 1796966400,
+  "positions": [
+   {
+    "ticker": "900006",
+    "name": "예시반도체",
+    "quantity": 12,
+    "average_cost": 15200,
+    "last": 15850,
+    "stop": 14700,
+    "target": 16200
+   }
+  ]
+ },
+ "order_logs/2026-12-11.txt": "[모의투자] 2026-12-10 리포트 주문\n- 예시반도체(900006) 12주 지정가 15,200원: 접수됨\n"
+}

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="국내장">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; manifest-src 'self'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>국내장 자동매매</title>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --accent: #2563eb; --good: #15803d; --warn: #b45309; --bad: #b91c1c; --chip: #eef2f7;
+  --good-bg: #dcfce7; --warn-bg: #fef3c7; --bad-bg: #fee2e2; --info-bg: #dbeafe;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1120; --card: #131c2e; --text: #e5e7eb; --muted: #94a3b8; --line: #1f2a40;
+    --accent: #60a5fa; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; --chip: #1c2740;
+    --good-bg: #12301f; --warn-bg: #3a2a0a; --bad-bg: #3b1414; --info-bg: #13274a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+body { padding: env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom)); }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 8px; display: flex; align-items: center; gap: 8px; }
+header h1 { font-size: 20px; margin: 0; flex: 1; letter-spacing: -0.02em; }
+select, button, input { font: inherit; color: inherit; }
+select { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+main { padding: 0 12px; max-width: 640px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 10px 0; }
+.card h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; letter-spacing: 0.02em; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); font-size: 13px; }
+.big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.info { background: var(--info-bg); color: var(--accent); }
+.chip { background: var(--chip); border-radius: 8px; padding: 2px 8px; font-size: 12px; color: var(--muted); }
+.meter { height: 8px; background: var(--chip); border-radius: 999px; overflow: hidden; margin: 6px 0 2px; }
+.meter > i { display: block; height: 100%; border-radius: 999px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.stat { background: var(--chip); border-radius: 12px; padding: 8px 10px; }
+.stat b { display: block; font-size: 17px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.funnel { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; color: var(--muted); }
+.funnel b { color: var(--text); }
+.stock { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.stock:first-of-type { border-top: 0; }
+.stock input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--accent); }
+.stock .name { font-weight: 700; font-size: 16px; }
+.stock .weight { font-weight: 700; font-size: 16px; text-align: right; }
+.levels { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+.levels div { background: var(--chip); border-radius: 10px; padding: 6px 8px; }
+.levels span { display: block; font-size: 11px; color: var(--muted); }
+.levels b { font-size: 14px; }
+.levels .stop b { color: var(--bad); } .levels .target b { color: var(--good); }
+.tags { grid-column: 2 / 4; display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.checks { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.checks li { padding: 3px 0; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line);
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; }
+.bar button, .btn { white-space: nowrap; border: 0; border-radius: 12px; padding: 12px 14px; font-weight: 700; background: var(--chip); cursor: pointer; }
+.bar button.primary, .btn.primary { background: var(--accent); color: #fff; flex: 1; max-width: 320px; }
+.bar button:disabled { opacity: .45; }
+nav.tabs { display: flex; gap: 6px; padding: 0 16px 4px; max-width: 640px; margin: 0 auto; }
+nav.tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+nav.tabs button.on { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.banner { border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-weight: 600; }
+.banner.good { background: var(--good-bg); color: var(--good); }
+.banner.warn { background: var(--warn-bg); color: var(--warn); }
+.banner.bad { background: var(--bad-bg); color: var(--bad); }
+.banner.info { background: var(--info-bg); color: var(--accent); }
+pre.log { white-space: pre-wrap; font-size: 12.5px; background: var(--chip); border-radius: 10px; padding: 10px; margin: 6px 0 0; max-height: 360px; overflow: auto; }
+label.field { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 14px; }
+input.text { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.hidden { display: none !important; }
+dialog { border: 0; border-radius: 16px; padding: 18px; background: var(--card); color: var(--text); width: min(92vw, 420px); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; z-index: 9; max-width: 90vw; }
+</style>
+</head>
+<body>
+<header>
+  <h1>국내장</h1>
+  <select id="dateSel" aria-label="리포트 날짜"></select>
+  <button class="btn" id="refreshBtn" aria-label="새로고침">↻</button>
+  <button class="btn" id="settingsBtn" aria-label="설정">⚙︎</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="on" data-tab="today">오늘 후보</button>
+  <button data-tab="holdings">보유 종목</button>
+  <button data-tab="logs">주문 기록</button>
+</nav>
+
+<main>
+  <div id="setup" class="card hidden">
+    <h2>처음 설정</h2>
+    <p>비공개 저장소(kr-daily-runner)를 읽고 승인을 기록하려면 GitHub 토큰이 필요해요. 토큰은 이 휴대폰에만 저장되고 다른 곳으로 보내지 않아요 (GitHub에만 사용).</p>
+    <button class="btn primary" id="openSettings">토큰 넣기</button>
+    <p class="muted">미리 보기만 하려면 <a href="?demo=1">예시 화면</a>을 열어보세요.</p>
+  </div>
+
+  <section id="tab-today">
+    <div id="statusBanner" class="banner hidden"></div>
+    <div class="card" id="marketCard"></div>
+    <div class="card" id="candCard"></div>
+    <div class="card" id="checkCard"></div>
+  </section>
+
+  <section id="tab-holdings" class="hidden">
+    <div class="card" id="holdCard"></div>
+  </section>
+
+  <section id="tab-logs" class="hidden">
+    <div class="card" id="logCard"></div>
+  </section>
+</main>
+
+<div class="bar" id="actionBar">
+  <button id="passBtn">오늘은 패스</button>
+  <button class="primary" id="approveBtn">선택 종목 승인</button>
+</div>
+
+<dialog id="settingsDlg">
+  <form method="dialog" id="settingsForm">
+    <div class="big" style="font-size:20px">설정</div>
+    <label class="field" for="repoIn">저장소 (소유자/이름)</label>
+    <input class="text" id="repoIn" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="field" for="tokenIn">GitHub 토큰</label>
+    <input class="text" id="tokenIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_로 시작">
+    <p class="muted">Fine-grained 토큰, 저장소 kr-daily-runner 하나만, Contents 읽기/쓰기 권한.</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" value="forget" id="forgetBtn">토큰 지우기</button>
+      <span class="spacer"></span>
+      <button class="btn" value="cancel">닫기</button>
+      <button class="btn primary" value="save" style="flex:0">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <form method="dialog">
+    <div class="big" style="font-size:20px" id="confirmTitle"></div>
+    <p id="confirmBody" style="white-space:pre-line"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" value="no">취소</button>
+      <button class="btn primary" value="yes" style="flex:0">확인</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const DEFAULT_REPO = "hkkim971117/kr-daily-runner";
+const BRANCH = "state";
+const DEMO = new URLSearchParams(location.search).has("demo");
+const $ = (s) => document.querySelector(s);
+
+const LEVEL = {
+  low: ["낮음", "good", "분위기 양호, 평소대로"],
+  moderate: ["보통", "info", "무난한 편, 비중은 평소대로"],
+  high: ["높음", "warn", "조심할 때, 비중을 줄이는 편이 좋음"],
+  critical: ["위기", "bad", "위험 신호 많음, 신규 매수는 쉬는 편이 좋음"],
+};
+const FTD = { confirmed: "반등 확인됨", rally_attempt: "반등 시도 중", downtrend: "하락 추세", no_correction: "큰 조정 없음", insufficient_data: "데이터 부족" };
+const STAGE = { universe: "전체", market_gate: "시장", flows: "수급", disclosures: "공시", vcp: "차트", plan: "손익비", liquidity: "거래대금", sizing: "최종" };
+
+const state = { reports: [], report: null, marks: {}, holdings: null, logs: [], selected: new Set() };
+
+// ---------- helpers ----------
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k instanceof Node ? k : String(k));
+  return n;
+}
+function put(node, ...kids) { node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)); }
+const won = (v) => (v == null || isNaN(v) ? "-" : Math.round(Number(v)).toLocaleString("ko-KR"));
+const pct = (v) => (v == null || isNaN(v) ? "-" : (Number(v) * 100).toFixed(0) + "%");
+function toast(msg) {
+  const t = el("div", { class: "toast", role: "status" }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function confirmBox(title, body) {
+  return new Promise((resolve) => {
+    $("#confirmTitle").textContent = title;
+    $("#confirmBody").textContent = body;
+    const d = $("#confirmDlg");
+    d.onclose = () => resolve(d.returnValue === "yes");
+    d.showModal();
+  });
+}
+function kstToday() {
+  return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+}
+
+// ---------- GitHub storage ----------
+const cfg = {
+  get repo() { return localStorage.getItem("kr.repo") || DEFAULT_REPO; },
+  get token() { return localStorage.getItem("kr.token") || ""; },
+};
+async function gh(path, opts = {}) {
+  const res = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, {
+    ...opts,
+    headers: {
+      Accept: opts.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      Authorization: `Bearer ${cfg.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.body ? { "Content-Type": "application/json" } : {}),
+    },
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const msg = res.status === 401 ? "토큰이 맞지 않거나 만료됐어요" : res.status === 403 ? "토큰 권한이 부족해요 (Contents 읽기/쓰기)" : `GitHub 오류 ${res.status}`;
+    throw new Error(msg);
+  }
+  return opts.raw ? res.text() : res.json();
+}
+const list = (dir) => gh(`contents/${dir}?ref=${BRANCH}`).then((r) => (Array.isArray(r) ? r : []));
+const readRaw = (p) => gh(`contents/${p}?ref=${BRANCH}`, { raw: true });
+const readJSON = async (p) => { const t = await readRaw(p); return t == null ? null : JSON.parse(t); };
+const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+async function putFile(p, text, message) {
+  const old = await gh(`contents/${p}?ref=${BRANCH}`);
+  return gh(`contents/${p}`, { method: "PUT", body: JSON.stringify({ message, content: b64(text), branch: BRANCH, ...(old && old.sha ? { sha: old.sha } : {}) }) });
+}
+async function deleteFile(p, message) {
+  const old = await gh(`contents/${p}?ref=${BRANCH}`);
+  if (!old || !old.sha) return;
+  return gh(`contents/${p}`, { method: "DELETE", body: JSON.stringify({ message, sha: old.sha, branch: BRANCH }) });
+}
+
+// demo backend: same shape, kept in memory
+const demo = { files: {} };
+async function demoLoad() {
+  const r = await fetch("demo.json").then((x) => x.json());
+  demo.files = r;
+}
+
+const store = {
+  async reports() {
+    if (DEMO) return Object.keys(demo.files).filter((k) => k.startsWith("reports/")).map((k) => k.slice(8)).sort().reverse();
+    return (await list("reports")).map((f) => f.name).filter((n) => /^kr_pipeline_\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().reverse();
+  },
+  async json(p) { return DEMO ? demo.files[p] ?? null : readJSON(p); },
+  async text(p) { return DEMO ? demo.files[p] ?? null : readRaw(p); },
+  async exists(p) { return DEMO ? p in demo.files : (await gh(`contents/${p}?ref=${BRANCH}`)) != null; },
+  async put(p, text, msg) { if (DEMO) { demo.files[p] = text; return; } return putFile(p, text, msg); },
+  async del(p, msg) { if (DEMO) { delete demo.files[p]; return; } return deleteFile(p, msg); },
+  async logs() {
+    if (DEMO) return Object.keys(demo.files).filter((k) => k.startsWith("order_logs/")).map((k) => k.slice(11)).sort().reverse();
+    return (await list("order_logs")).map((f) => f.name).sort().reverse();
+  },
+};
+
+// ---------- loading ----------
+async function loadAll(keepDate) {
+  if (!DEMO && !cfg.token) { $("#setup").classList.remove("hidden"); $("#actionBar").classList.add("hidden"); return; }
+  $("#setup").classList.add("hidden");
+  try {
+    state.reports = await store.reports();
+    const sel = $("#dateSel");
+    sel.replaceChildren(...state.reports.map((n) => el("option", { value: n }, n.slice(12, 22))));
+    if (keepDate && state.reports.includes(keepDate)) sel.value = keepDate;
+    await loadReport(sel.value);
+    state.holdings = await store.json("holdings.json");
+    renderHoldings();
+    state.logs = await store.logs();
+    renderLogs();
+  } catch (e) {
+    toast(e.message || String(e));
+  }
+}
+async function loadReport(name) {
+  if (!name) { state.report = null; render(); return; }
+  state.report = await store.json(`reports/${name}`);
+  const d = state.report.as_of;
+  const [approved, skipped, ordered] = await Promise.all([
+    store.text(`approved/${d}`), store.exists(`skipped/${d}`), store.exists(`ordered/${d}`),
+  ]);
+  state.marks = { approved, skipped, ordered };
+  let picked = null;
+  try { const j = approved ? JSON.parse(approved) : null; if (j && Array.isArray(j.tickers)) picked = j.tickers; } catch (_) {}
+  const all = (state.report.candidates || []).filter((c) => c.weight > 0).map((c) => c.ticker);
+  state.selected = new Set(picked || all);
+  render();
+}
+
+// ---------- rendering ----------
+function render() {
+  const r = state.report;
+  if (!r) {
+    put($("#marketCard"), el("h2", {}, "리포트"), el("p", {}, "아직 리포트가 없어요. 평일 16:30 이후에 다시 열어보세요."));
+    put($("#candCard"), ); put($("#checkCard"), );
+    $("#actionBar").classList.add("hidden");
+    return;
+  }
+  renderMarket(r); renderCandidates(r); renderChecks(r); renderStatus(r);
+}
+
+function renderMarket(r) {
+  const g = r.market_gate || {};
+  const [ko, tone, advice] = LEVEL[g.risk_level] || [g.risk_level, "info", ""];
+  const risk = Number(g.top_risk || 0);
+  const color = { good: "var(--good)", info: "var(--accent)", warn: "var(--warn)", bad: "var(--bad)" }[tone];
+  const ftd = Object.entries(g.follow_through || {}).map(([k, v]) =>
+    el("span", { class: "chip" }, `${k} ${FTD[v.status] || v.status}${g.distribution_days && g.distribution_days[k] != null ? ` · 매도우위 ${g.distribution_days[k]}일` : ""}`));
+  const b = g.breadth || {};
+  put($("#marketCard"), 
+    el("h2", {}, `시장 상황 · ${r.as_of}`),
+    el("div", { class: "row" }, el("span", { class: "big" }, ko), el("span", { class: `pill ${tone}` }, `천장 위험 ${risk}/100`)),
+    el("div", { class: "meter", role: "img", "aria-label": `천장 위험 ${risk}점` }, el("i", { style: `width:${Math.min(risk, 100)}%;background:${color}` })),
+    el("div", { class: "muted" }, advice),
+    el("div", { class: "stats" },
+      el("div", { class: "stat" }, el("b", {}, b.score ?? "-"), el("span", {}, "시장폭 /100")),
+      el("div", { class: "stat" }, el("b", {}, b.pct_above_50d != null ? b.pct_above_50d + "%" : "-"), el("span", {}, "50일선 위 종목")),
+      el("div", { class: "stat" }, el("b", {}, `${b.new_highs ?? "-"} / ${b.new_lows ?? "-"}`), el("span", {}, "신고가 / 신저가")),
+    ),
+    el("div", { class: "row", style: "margin-top:10px" }, ...ftd),
+    g.blocked ? el("div", { class: "banner bad" }, "시장 위험이 커서 이날은 종목 선별을 멈췄어요.") : null,
+  );
+}
+
+function renderCandidates(r) {
+  const cands = (r.candidates || []).filter((c) => c.weight > 0);
+  const reserve = (r.candidates || []).filter((c) => !(c.weight > 0));
+  const locked = !!(state.marks.ordered || state.marks.skipped) || !r.approval?.approved;
+  const funnel = el("div", { class: "funnel" }, ...(r.stages || []).map((s, i) =>
+    el("span", {}, i ? " → " : "", `${STAGE[s.stage] || s.stage} `, el("b", {}, s.count.toLocaleString("ko-KR")))));
+  const rows = cands.map((c) => {
+    const box = el("input", { type: "checkbox", "aria-label": `${c.name} 선택`, checked: state.selected.has(c.ticker), disabled: locked,
+      onchange: (e) => { e.target.checked ? state.selected.add(c.ticker) : state.selected.delete(c.ticker); renderStatus(r); } });
+    const p = c.plan || {};
+    const stopPct = p.entry ? ((p.stop / p.entry - 1) * 100).toFixed(1) : "-";
+    const tgtPct = p.entry ? ((p.target / p.entry - 1) * 100).toFixed(1) : "-";
+    const tags = [
+      el("span", { class: "chip" }, c.market),
+      el("span", { class: "chip" }, `차트 ${c.vcp?.score ?? "-"}`),
+      c.foreign_streak ? el("span", { class: "chip" }, `외국인 ${c.foreign_streak}일 순매수`) : null,
+      c.institution_streak ? el("span", { class: "chip" }, `기관 ${c.institution_streak}일 순매수`) : null,
+      el("span", { class: "chip" }, `손익비 ${p.net_rr ?? "-"}`),
+    ];
+    return el("label", { class: "stock" },
+      box,
+      el("div", {}, el("div", { class: "name" }, c.name), el("div", { class: "muted" }, c.ticker)),
+      el("div", { class: "weight" }, pct(c.weight), el("div", { class: "muted" }, "비중")),
+      el("div", { class: "levels" },
+        el("div", {}, el("span", {}, "진입(지정가)"), el("b", {}, won(p.entry))),
+        el("div", { class: "stop" }, el("span", {}, `손절 ${stopPct}%`), el("b", {}, won(p.stop))),
+        el("div", { class: "target" }, el("span", {}, `목표 +${tgtPct}%`), el("b", {}, won(p.target)))),
+      el("div", { class: "tags" }, ...tags));
+  });
+  put($("#candCard"), 
+    el("h2", {}, "후보 종목"),
+    funnel,
+    rows.length ? el("div", { style: "margin-top:6px" }, ...rows) : el("p", {}, "이날은 후보가 없어요."),
+    reserve.length ? el("p", { class: "muted" }, `예비 후보 ${reserve.length}개: ` + reserve.slice(0, 6).map((c) => c.name).join(", ")) : null,
+  );
+}
+
+function renderChecks(r) {
+  const a = r.approval || {};
+  put($("#checkCard"), 
+    el("h2", {}, "리스크 점검"),
+    el("div", { class: "row" }, el("span", { class: `pill ${a.approved ? "good" : "bad"}` }, a.approved ? "통과" : "통과 못 함")),
+    el("ul", { class: "checks" }, ...(a.checks || []).map((c) => el("li", {}, c.passed ? "✓ " : "✗ ", c.detail || c.name))),
+    ...(r.notes || []).map((n) => el("p", { class: "muted" }, n)),
+  );
+}
+
+function renderStatus(r) {
+  const bn = $("#statusBanner"), bar = $("#actionBar");
+  const latest = state.reports[0] && state.report && `kr_pipeline_${r.as_of}.json` === state.reports[0];
+  let msg = "", tone = "info", actions = false;
+  if (state.marks.ordered) { msg = "이 리포트로 이미 주문했어요. 결과는 '주문 기록' 탭에서 볼 수 있어요."; tone = "good"; }
+  else if (state.marks.skipped) { msg = "오늘은 패스로 정했어요. 주문하지 않아요."; tone = "warn"; actions = latest; }
+  else if (!r.approval?.approved) { msg = "리스크 점검을 통과하지 못해서 주문할 수 없어요."; tone = "bad"; }
+  else if (!latest) { msg = "지난 리포트예요. 주문은 가장 최근 리포트만 가능해요."; tone = "info"; }
+  else if (state.marks.approved) { msg = "승인됨. 다음 거래일 08:40에 지정가로 주문해요."; tone = "good"; actions = true; }
+  else { msg = "다음 거래일 08:40 주문 전에 승인해 주세요. 승인 안 하면 주문 안 나가요."; tone = "info"; actions = true; }
+  bn.className = `banner ${tone}`; bn.textContent = msg;
+  bar.classList.toggle("hidden", !actions);
+  const approveBtn = $("#approveBtn"), passBtn = $("#passBtn");
+  if (state.marks.skipped) { approveBtn.textContent = "패스 취소"; passBtn.classList.add("hidden"); }
+  else if (state.marks.approved) { approveBtn.textContent = `승인 수정 (${state.selected.size}개)`; passBtn.textContent = "승인 취소"; passBtn.classList.remove("hidden"); }
+  else { approveBtn.textContent = `선택 ${state.selected.size}개 승인`; passBtn.textContent = "오늘은 패스"; passBtn.classList.remove("hidden"); }
+  approveBtn.disabled = !state.marks.skipped && state.selected.size === 0;
+}
+
+function renderHoldings() {
+  const h = state.holdings;
+  const card = $("#holdCard");
+  if (!h || !(h.positions || []).length) {
+    put(card, el("h2", {}, "보유 종목"), el("p", {}, "자동매매로 산 보유 종목이 없어요."),
+      h?.updated_at ? el("p", { class: "muted" }, `확인 시각 ${new Date(h.updated_at * 1000).toLocaleString("ko-KR")}`) : null);
+    return;
+  }
+  const rows = h.positions.map((p) => {
+    const pnl = p.average_cost ? (p.last / p.average_cost - 1) * 100 : null;
+    const tone = pnl == null ? "info" : pnl >= 0 ? "good" : "bad";
+    return el("div", { class: "stock", style: "grid-template-columns:1fr auto" },
+      el("div", {}, el("div", { class: "name" }, p.name || p.ticker), el("div", { class: "muted" }, `${p.ticker} · ${p.quantity}주 · 평균 ${won(p.average_cost)}`)),
+      el("div", { class: "weight" }, won(p.last), el("div", {}, el("span", { class: `pill ${tone}` }, pnl == null ? "-" : `${pnl >= 0 ? "+" : ""}${pnl.toFixed(1)}%`))),
+      el("div", { class: "levels", style: "grid-column:1 / 3;grid-template-columns:1fr 1fr" },
+        el("div", { class: "stop" }, el("span", {}, "손절가 (아래로 가면 매도)"), el("b", {}, won(p.stop))),
+        el("div", { class: "target" }, el("span", {}, "목표가 (지정가 매도 대기)"), el("b", {}, won(p.target)))));
+  });
+  put(card, el("h2", {}, "보유 종목"), ...rows,
+    el("p", { class: "muted" }, `장중 10분마다 갱신 · 확인 시각 ${new Date(h.updated_at * 1000).toLocaleString("ko-KR")}`));
+}
+
+async function renderLogs() {
+  const card = $("#logCard");
+  if (!state.logs.length) { put(card, el("h2", {}, "주문 기록"), el("p", {}, "아직 주문 기록이 없어요.")); return; }
+  const sel = el("select", { "aria-label": "주문 기록 날짜" }, ...state.logs.map((n) => el("option", { value: n }, n.replace(".txt", ""))));
+  const pre = el("pre", { class: "log" }, "불러오는 중…");
+  const show = async () => { pre.textContent = (await store.text(`order_logs/${sel.value}`)) || "(비어 있음)"; };
+  sel.addEventListener("change", show);
+  put(card, el("h2", {}, "주문 기록"), sel, pre);
+  show();
+}
+
+// ---------- actions ----------
+async function approve() {
+  const r = state.report, d = r.as_of;
+  if (state.marks.skipped) {
+    if (!(await confirmBox("패스 취소", "패스를 취소할까요? 다시 승인해야 주문이 나가요."))) return;
+    await store.del(`skipped/${d}`, `app: unpass ${d}`);
+    toast("패스를 취소했어요"); return loadReport(state.reports[0]);
+  }
+  const picked = (r.candidates || []).filter((c) => state.selected.has(c.ticker));
+  const lines = picked.map((c) => `· ${c.name} ${pct(c.weight)} @ ${won(c.plan?.entry)}`).join("\n");
+  const risk = LEVEL[r.market_gate?.risk_level]?.[0] || "";
+  const ok = await confirmBox(`${picked.length}개 종목 승인`,
+    `${lines}\n\n시장 상태: ${risk}\n다음 거래일 08:40에 지정가로 매수해요. (모의/실전은 저장소 설정 KIS_ENV에 따름)`);
+  if (!ok) return;
+  await store.put(`approved/${d}`, JSON.stringify({ tickers: picked.map((c) => c.ticker), approved_at: Math.floor(Date.now() / 1000), via: "app" }), `app: approve ${d}`);
+  toast("승인을 저장했어요");
+  return loadReport(state.reports[0]);
+}
+async function passOrCancel() {
+  const d = state.report.as_of;
+  if (state.marks.approved) {
+    if (!(await confirmBox("승인 취소", "승인을 취소할까요? 텔레그램으로 보낸 '승인'이 남아 있으면 그것도 주문으로 이어질 수 있으니, 아예 주문을 막으려면 '오늘은 패스'를 누르세요."))) return;
+    await store.del(`approved/${d}`, `app: unapprove ${d}`);
+    toast("승인을 취소했어요");
+  } else {
+    if (!(await confirmBox("오늘은 패스", "이 리포트로는 주문하지 않아요. 텔레그램 승인이 있어도 무시돼요."))) return;
+    await store.put(`skipped/${d}`, "pass\n", `app: pass ${d}`);
+    toast("오늘은 패스로 정했어요");
+  }
+  return loadReport(state.reports[0]);
+}
+function guard(fn) {
+  return async () => {
+    const btns = document.querySelectorAll(".bar button");
+    btns.forEach((b) => (b.disabled = true));
+    try { await fn(); } catch (e) { toast(e.message || String(e)); } finally { btns.forEach((b) => (b.disabled = false)); if (state.report) renderStatus(state.report); }
+  };
+}
+
+// ---------- wiring ----------
+$("#approveBtn").addEventListener("click", guard(approve));
+$("#passBtn").addEventListener("click", guard(passOrCancel));
+$("#dateSel").addEventListener("change", (e) => loadReport(e.target.value).catch((x) => toast(x.message)));
+$("#refreshBtn").addEventListener("click", () => loadAll($("#dateSel").value));
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  for (const t of ["today", "holdings", "logs"]) $(`#tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
+  $("#actionBar").classList.toggle("hidden", b.dataset.tab !== "today" || !state.report);
+  if (b.dataset.tab === "today" && state.report) renderStatus(state.report);
+}));
+function openSettings() {
+  $("#repoIn").value = cfg.repo; $("#tokenIn").value = "";
+  $("#settingsDlg").showModal();
+}
+$("#settingsBtn").addEventListener("click", openSettings);
+$("#openSettings").addEventListener("click", openSettings);
+$("#settingsDlg").addEventListener("close", () => {
+  const v = $("#settingsDlg").returnValue;
+  if (v === "save") {
+    const repo = $("#repoIn").value.trim();
+    if (/^[\w.-]+\/[\w.-]+$/.test(repo)) localStorage.setItem("kr.repo", repo);
+    const tok = $("#tokenIn").value.trim();
+    if (tok) localStorage.setItem("kr.token", tok);
+    loadAll();
+  } else if (v === "forget") {
+    localStorage.removeItem("kr.token"); toast("토큰을 지웠어요"); loadAll();
+  }
+  $("#tokenIn").value = "";
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (DEMO || cfg.token)) loadAll($("#dateSel").value); });
+if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+(async () => {
+  if (DEMO) { await demoLoad(); toast("예시 화면이에요 (실제 데이터 아님)"); }
+  await loadAll();
+})();
+</script>
+</body>
+</html>

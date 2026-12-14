@@ -1,5 +1,5 @@
 // Caches only the app shell so it opens offline; trading data always comes fresh from GitHub.
-const CACHE = "kr-app-v1";
+const CACHE = "kr-app-v2";
 const SHELL = ["./", "index.html", "manifest.json", "icon.svg", "icon-192.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) =>

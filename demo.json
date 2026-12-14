@@ -343,8 +343,8 @@
    "예시 데이터입니다. 실제 종목이 아니에요."
   ]
  },
- "ordered/2026-12-10": "orders sent\n",
- "holdings.json": {
+ "accounts/paper/ordered/2026-12-10": "orders sent\n",
+ "accounts/paper/holdings.json": {
   "updated_at": 1796966400,
   "positions": [
    {
@@ -358,5 +358,5 @@
    }
   ]
  },
- "order_logs/2026-12-11.txt": "[모의투자] 2026-12-10 리포트 주문\n- 예시반도체(900006) 12주 지정가 15,200원: 접수됨\n"
+ "accounts/paper/order_logs/2026-12-11.txt": "[모의투자] 2026-12-10 리포트 주문\n- 예시반도체(900006) 12주 지정가 15,200원: 접수됨\n"
 }

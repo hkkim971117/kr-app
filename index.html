@@ -31,7 +31,8 @@ html, body { margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
 body { padding: env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom)); }
 header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 8px; display: flex; align-items: center; gap: 8px; }
-header h1 { font-size: 20px; margin: 0; flex: 1; letter-spacing: -0.02em; }
+@media (max-width: 380px) { header h1 { display: none; } }
+header h1 { font-size: 19px; min-width: 0; overflow: hidden; margin: 0; flex: 1; letter-spacing: -0.02em; }
 select, button, input { font: inherit; color: inherit; }
 select { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
 main { padding: 0 12px; max-width: 640px; margin: 0 auto; }
@@ -73,6 +74,13 @@ main { padding: 0 12px; max-width: 640px; margin: 0 auto; }
 .bar button, .btn { white-space: nowrap; border: 0; border-radius: 12px; padding: 12px 14px; font-weight: 700; background: var(--chip); cursor: pointer; }
 .bar button.primary, .btn.primary { background: var(--accent); color: #fff; flex: 1; max-width: 320px; }
 .bar button:disabled { opacity: .45; }
+.seg { display: flex; background: var(--chip); border-radius: 10px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 10px; border-radius: 8px; font-weight: 700; color: var(--muted); }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.seg button.on[data-acct=live] { background: var(--bad); color: #fff; }
+body.live header { box-shadow: inset 0 3px 0 var(--bad); }
+header h1, .seg button, header select { white-space: nowrap; }
+header .btn { padding: 8px 10px; }
 nav.tabs { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; padding: 0 16px 4px; max-width: 640px; margin: 0 auto; }
 nav.tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font-weight: 600; color: var(--muted); }
 nav.tabs button.on { background: var(--card); color: var(--text); border: 1px solid var(--line); }
@@ -93,6 +101,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <body>
 <header>
   <h1>국내장</h1>
+  <div class="seg" role="group" aria-label="계좌">
+    <button data-acct="paper">모의</button><button data-acct="live">실전</button>
+  </div>
   <select id="dateSel" aria-label="리포트 날짜"></select>
   <button class="btn" id="refreshBtn" aria-label="새로고침">↻</button>
   <button class="btn" id="settingsBtn" aria-label="설정">⚙︎</button>
@@ -133,11 +144,13 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       <label class="field" for="maxPrice">한 주 최대 가격 (원)</label>
       <input class="text" id="maxPrice" inputmode="numeric" placeholder="비우면 제한 없음 · 예: 30000">
       <p class="muted">이보다 비싼 종목은 후보에서 빠져요. 다음 16:30 선별부터 적용.</p>
+      <label class="field" for="topN">최대 종목 수</label>
+      <input class="text" id="topN" inputmode="numeric" placeholder="기본 5 (1~10)">
+      <p class="muted">위 두 항목(가격·종목 수)은 모의·실전 공통이에요. 아래는 <b id="rulesAccount"></b>에만 적용돼요.</p>
       <label class="field" for="maxTotal">하루 매수 한도 (원)</label>
       <input class="text" id="maxTotal" inputmode="numeric" placeholder="예: 500000">
       <p class="muted">아침 매수 주문 합계 상한. 이 금액 기준으로 비중을 나눠 사요. 실전은 이 값이 꼭 있어야 주문해요.</p>
-      <label class="field" for="topN">최대 종목 수</label>
-      <input class="text" id="topN" inputmode="numeric" placeholder="기본 5 (1~10)">
+
       <label class="row" style="margin-top:14px;font-weight:600">
         <input type="checkbox" id="paused" style="width:22px;height:22px;accent-color:var(--accent)"> 자동 매수 잠시 멈춤
       </label>
@@ -197,7 +210,10 @@ const LEVEL = {
 const FTD = { confirmed: "반등 확인됨", rally_attempt: "반등 시도 중", downtrend: "하락 추세", no_correction: "큰 조정 없음", insufficient_data: "데이터 부족" };
 const STAGE = { universe: "전체", market_gate: "시장", flows: "수급", disclosures: "공시", vcp: "차트", plan: "손익비", liquidity: "거래대금", sizing: "최종" };
 
-const state = { reports: [], report: null, marks: {}, holdings: null, logs: [], selected: new Set() };
+const state = { reports: [], report: null, marks: {}, holdings: null, logs: [], selected: new Set(),
+  account: localStorage.getItem("kr.account") === "live" ? "live" : "paper" };
+const ACCOUNT_KO = { paper: "모의", live: "실전" };
+const acc = (p) => `accounts/${state.account}/${p}`;
 
 // ---------- helpers ----------
 function el(tag, attrs, ...kids) {
@@ -286,8 +302,9 @@ const store = {
   async put(p, text, msg) { if (DEMO) { demo.files[p] = text; return; } return putFile(p, text, msg); },
   async del(p, msg) { if (DEMO) { delete demo.files[p]; return; } return deleteFile(p, msg); },
   async logs() {
-    if (DEMO) return Object.keys(demo.files).filter((k) => k.startsWith("order_logs/")).map((k) => k.slice(11)).sort().reverse();
-    return (await list("order_logs")).map((f) => f.name).sort().reverse();
+    const dir = acc("order_logs/");
+    if (DEMO) return Object.keys(demo.files).filter((k) => k.startsWith(dir)).map((k) => k.slice(dir.length)).sort().reverse();
+    return (await list(acc("order_logs"))).map((f) => f.name).sort().reverse();
   },
 };
 
@@ -298,10 +315,10 @@ async function loadAll(keepDate) {
   try {
     state.reports = await store.reports();
     const sel = $("#dateSel");
-    sel.replaceChildren(...state.reports.map((n) => el("option", { value: n }, n.slice(12, 22))));
+    sel.replaceChildren(...state.reports.map((n) => el("option", { value: n }, n.slice(17, 22).replace("-", "/"))));
     if (keepDate && state.reports.includes(keepDate)) sel.value = keepDate;
     await loadReport(sel.value);
-    state.holdings = await store.json("holdings.json");
+    state.holdings = await store.json(acc("holdings.json"));
     renderHoldings();
     state.logs = await store.logs();
     renderLogs();
@@ -315,7 +332,7 @@ async function loadReport(name) {
   state.report = await store.json(`reports/${name}`);
   const d = state.report.as_of;
   const [approved, skipped, ordered] = await Promise.all([
-    store.text(`approved/${d}`), store.exists(`skipped/${d}`), store.exists(`ordered/${d}`),
+    store.text(acc(`approved/${d}`)), store.exists(acc(`skipped/${d}`)), store.exists(acc(`ordered/${d}`)),
   ]);
   state.marks = { approved, skipped, ordered };
   let picked = null;
@@ -411,12 +428,12 @@ function renderStatus(r) {
   const bn = $("#statusBanner"), bar = $("#actionBar");
   const latest = state.reports[0] && state.report && `kr_pipeline_${r.as_of}.json` === state.reports[0];
   let msg = "", tone = "info", actions = false;
-  if (state.marks.ordered) { msg = "이 리포트로 이미 주문했어요. 결과는 '주문 기록' 탭에서 볼 수 있어요."; tone = "good"; }
+  if (state.marks.ordered) { msg = `${ACCOUNT_KO[state.account]} 계좌는 이 리포트로 이미 주문했어요. 결과는 주문 기록 탭에 있어요.`; tone = "good"; }
   else if (state.marks.skipped) { msg = "오늘은 패스로 정했어요. 주문하지 않아요."; tone = "warn"; actions = latest; }
   else if (!r.approval?.approved) { msg = "리스크 점검을 통과하지 못해서 주문할 수 없어요."; tone = "bad"; }
   else if (!latest) { msg = "지난 리포트예요. 주문은 가장 최근 리포트만 가능해요."; tone = "info"; }
-  else if (state.marks.approved) { msg = "승인됨. 다음 거래일 08:40에 지정가로 주문해요."; tone = "good"; actions = true; }
-  else { msg = "다음 거래일 08:40 주문 전에 승인해 주세요. 승인 안 하면 주문 안 나가요."; tone = "info"; actions = true; }
+  else if (state.marks.approved) { msg = `${ACCOUNT_KO[state.account]} 계좌 승인됨. 다음 거래일 08:40에 지정가로 주문해요.`; tone = "good"; actions = true; }
+  else { msg = `${ACCOUNT_KO[state.account]} 계좌: 다음 거래일 08:40 주문 전에 승인해 주세요. 승인 안 하면 주문 안 나가요.`; tone = "info"; actions = true; }
   bn.className = `banner ${tone}`; bn.textContent = msg;
   bar.classList.toggle("hidden", !actions);
   const approveBtn = $("#approveBtn"), passBtn = $("#passBtn");
@@ -453,7 +470,7 @@ async function renderLogs() {
   if (!state.logs.length) { put(card, el("h2", {}, "주문 기록"), el("p", {}, "아직 주문 기록이 없어요.")); return; }
   const sel = el("select", { "aria-label": "주문 기록 날짜" }, ...state.logs.map((n) => el("option", { value: n }, n.replace(".txt", ""))));
   const pre = el("pre", { class: "log" }, "불러오는 중…");
-  const show = async () => { pre.textContent = (await store.text(`order_logs/${sel.value}`)) || "(비어 있음)"; };
+  const show = async () => { pre.textContent = (await store.text(acc(`order_logs/${sel.value}`))) || "(비어 있음)"; };
   sel.addEventListener("change", show);
   put(card, el("h2", {}, "주문 기록"), sel, pre);
   show();
@@ -461,9 +478,10 @@ async function renderLogs() {
 
 // ---------- settings ----------
 async function loadRules() {
-  let r = null;
-  try { const t = await store.text("settings.json"); r = t ? (typeof t === "string" ? JSON.parse(t) : t) : null; } catch (_) {}
-  r = r || {};
+  const parse = async (p) => { try { const t = await store.text(p); return t ? (typeof t === "string" ? JSON.parse(t) : t) : {}; } catch (_) { return {}; } };
+  const shared = await parse("settings.json"), own = await parse(acc("settings.json"));
+  const r = { ...shared, max_order_total_krw: own.max_order_total_krw, paused: own.paused, updated_at: Math.max(shared.updated_at || 0, own.updated_at || 0) || null };
+  $("#rulesAccount").textContent = `${ACCOUNT_KO[state.account]} 계좌`;
   $("#maxPrice").value = r.max_price ?? "";
   $("#maxTotal").value = r.max_order_total_krw ?? "";
   $("#topN").value = r.top_n ?? "";
@@ -492,10 +510,15 @@ $("#rulesForm").addEventListener("submit", async (e) => {
       `한 주 최대 가격: ${rules.max_price ? won(rules.max_price) + "원" : "제한 없음"}`,
       `하루 매수 한도: ${rules.max_order_total_krw ? won(rules.max_order_total_krw) + "원" : "저장소 기본값"}`,
       `최대 종목 수: ${rules.top_n || 5}`,
-      `자동 매수: ${rules.paused ? "멈춤" : "켜짐"}`,
+      `${ACCOUNT_KO[state.account]} 계좌 자동 매수: ${rules.paused ? "멈춤" : "켜짐"}`,
     ].join("\n");
     if (!(await confirmBox("설정 저장", lines))) return;
-    await store.put("settings.json", JSON.stringify(rules, null, 2), "app: settings");
+    const now = rules.updated_at;
+    const shared = { max_price: rules.max_price, top_n: rules.top_n, updated_at: now };
+    const own = { max_order_total_krw: rules.max_order_total_krw, paused: rules.paused, updated_at: now };
+    for (const o of [shared, own]) for (const k of Object.keys(o)) if (o[k] == null) delete o[k];
+    await store.put("settings.json", JSON.stringify(shared, null, 2), "app: shared settings");
+    await store.put(acc("settings.json"), JSON.stringify(own, null, 2), `app: ${state.account} settings`);
     toast("설정을 저장했어요");
     loadRules();
   } catch (err) { toast(err.message || String(err)); }
@@ -506,16 +529,17 @@ async function approve() {
   const r = state.report, d = r.as_of;
   if (state.marks.skipped) {
     if (!(await confirmBox("패스 취소", "패스를 취소할까요? 다시 승인해야 주문이 나가요."))) return;
-    await store.del(`skipped/${d}`, `app: unpass ${d}`);
+    await store.del(acc(`skipped/${d}`), `app: unpass ${d} (${state.account})`);
     toast("패스를 취소했어요"); return loadReport(state.reports[0]);
   }
   const picked = (r.candidates || []).filter((c) => state.selected.has(c.ticker));
   const lines = picked.map((c) => `· ${c.name} ${pct(c.weight)} @ ${won(c.plan?.entry)}`).join("\n");
   const risk = LEVEL[r.market_gate?.risk_level]?.[0] || "";
-  const ok = await confirmBox(`${picked.length}개 종목 승인`,
-    `${lines}\n\n시장 상태: ${risk}\n다음 거래일 08:40에 지정가로 매수해요. (모의/실전은 저장소 설정 KIS_ENV에 따름)`);
+  const live = state.account === "live";
+  const ok = await confirmBox(`${live ? "⚠️ 실전 계좌 " : "모의 계좌 "}${picked.length}개 종목 승인`,
+    `${lines}\n\n시장 상태: ${risk}\n다음 거래일 08:40에 ${live ? "실제 돈으로 " : ""}지정가 매수해요.${live ? "\n하루 매수 한도가 없으면 주문하지 않아요." : ""}`);
   if (!ok) return;
-  await store.put(`approved/${d}`, JSON.stringify({ tickers: picked.map((c) => c.ticker), approved_at: Math.floor(Date.now() / 1000), via: "app" }), `app: approve ${d}`);
+  await store.put(acc(`approved/${d}`), JSON.stringify({ tickers: picked.map((c) => c.ticker), approved_at: Math.floor(Date.now() / 1000), via: "app" }), `app: approve ${d} (${state.account})`);
   toast("승인을 저장했어요");
   return loadReport(state.reports[0]);
 }
@@ -523,11 +547,11 @@ async function passOrCancel() {
   const d = state.report.as_of;
   if (state.marks.approved) {
     if (!(await confirmBox("승인 취소", "승인을 취소할까요? 텔레그램으로 보낸 '승인'이 남아 있으면 그것도 주문으로 이어질 수 있으니, 아예 주문을 막으려면 '오늘은 패스'를 누르세요."))) return;
-    await store.del(`approved/${d}`, `app: unapprove ${d}`);
+    await store.del(acc(`approved/${d}`), `app: unapprove ${d} (${state.account})`);
     toast("승인을 취소했어요");
   } else {
     if (!(await confirmBox("오늘은 패스", "이 리포트로는 주문하지 않아요. 텔레그램 승인이 있어도 무시돼요."))) return;
-    await store.put(`skipped/${d}`, "pass\n", `app: pass ${d}`);
+    await store.put(acc(`skipped/${d}`), "pass\n", `app: pass ${d} (${state.account})`);
     toast("오늘은 패스로 정했어요");
   }
   return loadReport(state.reports[0]);
@@ -541,6 +565,19 @@ function guard(fn) {
 }
 
 // ---------- wiring ----------
+function setAccount(a) {
+  state.account = a;
+  localStorage.setItem("kr.account", a);
+  document.body.classList.toggle("live", a === "live");
+  document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.acct === a));
+}
+setAccount(state.account);
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.acct === state.account) return;
+  setAccount(b.dataset.acct);
+  toast(`${ACCOUNT_KO[state.account]} 계좌로 바꿨어요`);
+  loadAll($("#dateSel").value);
+}));
 $("#approveBtn").addEventListener("click", guard(approve));
 $("#passBtn").addEventListener("click", guard(passOrCancel));
 $("#dateSel").addEventListener("change", (e) => loadReport(e.target.value).catch((x) => toast(x.message)));
